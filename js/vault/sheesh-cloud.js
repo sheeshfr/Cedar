@@ -19,6 +19,7 @@
   const STORAGE_KEY_INVITE_PASSWORDS = 'sheesh_invite_passwords_map';
   const STORAGE_KEY_USERNAME_CASING = 'sheesh_username_casing_map';
   const STORAGE_KEY_FLASH_POPUP = 'sheesh_flash_top_popup';
+  const STORAGE_KEY_SHUTDOWN_NOTICE = 'sheesh_shutdown_notice_v1';
   const CHUNK_SIZE = 45000;
   const MAX_MEDIA_CHARS = 1500000; // ~1.5MB per synced image
 
@@ -513,7 +514,8 @@
         STORAGE_KEY_TOKEN_PERSIST,
         STORAGE_KEY_API,
         STORAGE_KEY_INVITE_PASSWORDS,
-        STORAGE_KEY_USERNAME_CASING
+        STORAGE_KEY_USERNAME_CASING,
+        STORAGE_KEY_SHUTDOWN_NOTICE
       ]);
       if (!options.clearActiveUser) {
         preservedKeys.add(STORAGE_KEY_ACTIVE_USER);
@@ -4588,9 +4590,176 @@
     }
   }
 
+  function shouldShowShutdownNotice() {
+    try {
+      if (localStorage.getItem(STORAGE_KEY_SHUTDOWN_NOTICE)) return false;
+    } catch (_) {}
+    const host = (window.location.hostname || '').toLowerCase();
+    if (host === 'sheesh.gg' || host === 'www.sheesh.gg' || host === 'api.sheesh.gg') return false;
+    if (host === 'mobilegame.sheesh.gg' || host.startsWith('mobilegame.')) return false;
+    if ((window.location.pathname || '').toLowerCase().startsWith('/account')) return false;
+    return true;
+  }
+
+  function ensureShutdownNoticeStylesInjected() {
+    if (document.getElementById('sheesh-shutdown-notice-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'sheesh-shutdown-notice-styles';
+    style.textContent = `
+      #sheesh-shutdown-notice-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483635;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(9, 9, 12, 0.78);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      }
+      .sheesh-shutdown-notice-card {
+        width: 100%;
+        max-width: 440px;
+        background: #141418;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 16px;
+        padding: 26px 24px 22px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+        color: #f4f4f5;
+        text-align: center;
+        box-sizing: border-box;
+      }
+      .sheesh-shutdown-notice-title {
+        margin: 0 0 12px 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+      }
+      .sheesh-shutdown-notice-msg {
+        margin: 0 0 20px 0;
+        font-size: 0.94rem;
+        line-height: 1.55;
+        color: #d4d4d8;
+      }
+      .sheesh-shutdown-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: stretch;
+        justify-content: center;
+      }
+      .sheesh-shutdown-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+        box-sizing: border-box;
+      }
+      .sheesh-shutdown-btn:active {
+        transform: scale(0.98);
+      }
+      .sheesh-shutdown-btn-ack {
+        min-width: 64px;
+        height: 44px;
+        padding: 0 18px;
+        font-size: 1.25rem;
+        line-height: 1;
+        background: rgba(34, 197, 94, 0.16);
+        border: 1px solid rgba(34, 197, 94, 0.42);
+        color: #f4f4f5;
+      }
+      .sheesh-shutdown-btn-ack:hover {
+        background: rgba(34, 197, 94, 0.26);
+        border-color: rgba(74, 222, 128, 0.65);
+      }
+      .sheesh-shutdown-btn-nobackup {
+        flex: 1 1 220px;
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        line-height: 1.25;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #f4f4f5;
+      }
+      .sheesh-shutdown-btn-nobackup:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function showShutdownNoticeIfNeeded() {
+    if (!shouldShowShutdownNotice()) return;
+    if (document.getElementById('sheesh-shutdown-notice-overlay') || !document.body) return;
+    ensureShutdownNoticeStylesInjected();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'sheesh-shutdown-notice-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'sheesh-shutdown-notice-title');
+    overlay.innerHTML = `
+      <div class="sheesh-shutdown-notice-card">
+        <h2 id="sheesh-shutdown-notice-title" class="sheesh-shutdown-notice-title">Service Notice</h2>
+        <p class="sheesh-shutdown-notice-msg">This service will be shut down later this week. Once that happens, Andy will back up everything you have saved to the site and make sure it gets into your hands if you're interested.</p>
+        <div class="sheesh-shutdown-notice-actions">
+          <button type="button" id="btn-sheesh-shutdown-ack" class="sheesh-shutdown-btn sheesh-shutdown-btn-ack" aria-label="Acknowledge" title="Acknowledge">&#x1F44D;</button>
+          <button type="button" id="btn-sheesh-shutdown-nobackup" class="sheesh-shutdown-btn sheesh-shutdown-btn-nobackup"><span aria-hidden="true">&#x1F60A;</span><span>You don't need to backup my data</span></button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const handleChoice = (choice) => {
+      try {
+        localStorage.setItem(STORAGE_KEY_SHUTDOWN_NOTICE, choice);
+      } catch (_) {}
+      if (overlay.parentNode) {
+        overlay.parentNode.removeChild(overlay);
+      }
+      (async () => {
+        try {
+          if (!currentUser && initPromise) {
+            await Promise.race([
+              initPromise.catch(() => null),
+              new Promise(resolve => setTimeout(resolve, 1500))
+            ]);
+          }
+          if (currentUser) {
+            await apiRequest('/feedback', {
+              method: 'POST',
+              body: {
+                tool: 'cedar',
+                message: choice === 'no_backup'
+                  ? "[Shutdown Notice] \u{1F60A} You don't need to backup my data"
+                  : '[Shutdown Notice] \u{1F44D} Acknowledged (wants backup)'
+              }
+            });
+          }
+        } catch (_) {}
+      })();
+    };
+
+    const ackBtn = document.getElementById('btn-sheesh-shutdown-ack');
+    const noBackupBtn = document.getElementById('btn-sheesh-shutdown-nobackup');
+    if (ackBtn) ackBtn.addEventListener('click', () => handleChoice('ack'));
+    if (noBackupBtn) noBackupBtn.addEventListener('click', () => handleChoice('no_backup'));
+  }
+
   async function initSheeshCloud() {
     bindEvents();
     hookCedarSaveFunctions();
+    showShutdownNoticeIfNeeded();
 
     if (initPromise) return initPromise;
 
@@ -4703,10 +4872,12 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       hookCedarSaveFunctions();
+      showShutdownNoticeIfNeeded();
       if (typeof window.init !== 'function' && !initPromise && document.getElementById('modal-sheesh-cloud')) initSheeshCloud();
     });
   } else {
     hookCedarSaveFunctions();
+    showShutdownNoticeIfNeeded();
     if (typeof window.init !== 'function' && !initPromise && document.getElementById('modal-sheesh-cloud')) initSheeshCloud();
   }
 })();
