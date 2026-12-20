@@ -1587,6 +1587,9 @@
     if (typeof window.renderSettingsAuthorProfile === 'function') window.renderSettingsAuthorProfile();
     if (typeof window.renderDesigner === 'function') window.renderDesigner();
     if (typeof window.updateAllPreviewFrames === 'function') window.updateAllPreviewFrames();
+    if (window.SheeshCloud && typeof window.SheeshCloud.pushNow === 'function') {
+      window.SheeshCloud.pushNow();
+    }
 
     return true;
   }
@@ -1996,7 +1999,18 @@
     applyHydratedImageMap(hydratedMap);
   }
 
+  function isSheeshCloudSessionActive() {
+    try {
+      if (window.SheeshCloud && typeof window.SheeshCloud.getUser === 'function' && window.SheeshCloud.getUser()) return true;
+      if (window.SheeshCloud && typeof window.SheeshCloud.hasPendingCloudIntent === 'function' && window.SheeshCloud.hasPendingCloudIntent()) return true;
+      if (window.SheeshAuth && typeof window.SheeshAuth.getUser === 'function' && window.SheeshAuth.getUser()) return true;
+      if (localStorage.getItem('sheesh_auth_token') || sessionStorage.getItem('sheesh_auth_token_session')) return true;
+    } catch (e) {}
+    return false;
+  }
+
   async function hydrateImagesFromVirtualStorage() {
+    if (isSheeshCloudSessionActive()) return false;
     const vStorage = window.CedarVirtualStorage || window.OutpostVirtualStorage;
     if (!vStorage || typeof vStorage.listFiles !== 'function' || typeof vStorage.readFile !== 'function') return false;
 
@@ -2744,6 +2758,13 @@
     },
 
     async reconnectIfPossible() {
+      try {
+        if (isSheeshCloudSessionActive()) {
+          await this.disconnect();
+          return false;
+        }
+      } catch (_) {}
+
       const isExplicitlyDisconnected = localStorage.getItem('cedar_vault_disconnected') === '1';
       if (isExplicitlyDisconnected) return false;
 
@@ -3351,6 +3372,7 @@
     bindHeaderVaultButtons();
     if (!_initVaultPromise) {
       _initVaultPromise = (async () => {
+        if (isSheeshCloudSessionActive()) return;
         await Vault.reconnectIfPossible();
         try {
           await hydrateImagesFromVirtualStorage();

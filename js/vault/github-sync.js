@@ -161,9 +161,20 @@
   }
 
   function isLocalWorkspaceNewerOrSynced(remoteStatus) {
+    const isSheeshCloudSynced = Boolean(
+      typeof window !== 'undefined' &&
+      window.SheeshCloud &&
+      typeof window.SheeshCloud.getUser === 'function' &&
+      window.SheeshCloud.getUser()
+    );
+    if (isSheeshCloudSynced) return true;
+
     if (!remoteStatus || !remoteStatus.lastSavedAt) return false;
     const remoteTs = new Date(remoteStatus.lastSavedAt).getTime();
     if (!Number.isFinite(remoteTs) || remoteTs <= 0) return false;
+
+    const cloudSyncTs = parseInt(localStorage.getItem('sheesh_cloud_last_sync') || '0', 10) || 0;
+    if (cloudSyncTs > remoteTs) return true;
 
     const eff = getEffectiveSyncState();
     const cfgSyncedTs = eff.time ? new Date(eff.time).getTime() : 0;
