@@ -45,21 +45,21 @@ input.mono{font-family:"JetBrains Mono",Consolas,Monaco,monospace;font-size:.88r
     <p class="sub">Private workspace</p>
   </div>
   <p class="err" id="err" role="alert" hidden></p>
-  <form id="f" autocomplete="on">
+  <form id="login-form" method="post" action="" autocomplete="on">
     <div class="fld">
-      <label class="lbl" for="u">Username</label>
-      <input class="inp" id="u" name="username" type="text" required spellcheck="false" autocomplete="username" autocapitalize="none" maxlength="32" autofocus>
+      <label class="lbl" for="username">Username</label>
+      <input class="inp" id="username" name="username" type="text" required spellcheck="false" autocomplete="username" autocapitalize="none" maxlength="32" autofocus>
       <p class="hint" id="h" hidden>Usernames only — no email addresses.</p>
     </div>
     <div class="fld">
-      <label class="lbl" for="p">3-Word Passphrase</label>
+      <label class="lbl" for="password">3-Word Passphrase</label>
       <div class="pw">
-        <input class="inp mono" id="p" name="password" type="password" required spellcheck="false" autocomplete="current-password" maxlength="128">
+        <input class="inp mono" id="password" name="password" type="password" required spellcheck="false" autocomplete="current-password" maxlength="128">
         <button class="tgl" id="t" type="button" aria-label="Show passphrase">Show</button>
       </div>
     </div>
-    <label class="rem" for="r">
-      <input id="r" type="checkbox" checked>
+    <label class="rem" for="remember">
+      <input id="remember" type="checkbox" checked>
       <span>Keep me signed in on this device</span>
     </label>
     <button class="btn" id="s" type="submit">Sign In</button>
@@ -68,7 +68,7 @@ input.mono{font-family:"JetBrains Mono",Consolas,Monaco,monospace;font-size:.88r
 <script>
 (function(){
   'use strict';
-  var f=document.getElementById('f'),u=document.getElementById('u'),p=document.getElementById('p'),r=document.getElementById('r'),t=document.getElementById('t'),s=document.getElementById('s'),e=document.getElementById('err'),h=document.getElementById('h');
+  var f=document.getElementById('login-form'),u=document.getElementById('username'),p=document.getElementById('password'),r=document.getElementById('remember'),t=document.getElementById('t'),s=document.getElementById('s'),e=document.getElementById('err'),h=document.getElementById('h');
   try{localStorage.removeItem('sheesh_auth_token');sessionStorage.removeItem('sheesh_auth_token_session');}catch(_){}
   function se(m){if(m){e.textContent=m;e.hidden=false;}else{e.textContent='';e.hidden=true;}}
   u.addEventListener('input',function(){if(u.value.indexOf('@')!==-1){u.value=u.value.replace(/@/g,'');h.hidden=false;}else{h.hidden=true;}se('');});
@@ -121,7 +121,7 @@ function isHtmlNavigation(request, pathname) {
 function unauthorizedResponse(request, pathname) {
   if (isHtmlNavigation(request, pathname)) {
     return new Response(LOGIN_PAGE_HTML, {
-      status: 401,
+      status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store, private',
@@ -130,7 +130,7 @@ function unauthorizedResponse(request, pathname) {
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'no-referrer',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.sheesh.gg; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://api.sheesh.gg; img-src 'self' data: chrome-extension: moz-extension: safari-web-extension:; font-src 'self' data: chrome-extension: moz-extension: safari-web-extension:; frame-src 'self' chrome-extension: moz-extension: safari-web-extension:; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
       },
     });
   }
