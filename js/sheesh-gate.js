@@ -17,6 +17,7 @@
   const DEFAULT_API_BASE = 'https://api.sheesh.gg';
   const TOKEN_PERSIST_KEY = 'sheesh_auth_token';
   const TOKEN_SESSION_KEY = 'sheesh_auth_token_session';
+  const isSheeshDomain = (window.location.hostname === 'sheesh.gg' || window.location.hostname.endsWith('.sheesh.gg')) && window.location.protocol === 'https:';
 
   const currentScript = document.currentScript;
   const apiBase = ((currentScript && currentScript.getAttribute('data-sheesh-api')) || DEFAULT_API_BASE).replace(/\/+$/, '');
@@ -24,6 +25,12 @@
 
   // Lock immediately before <body> paints to prevent content flash
   document.documentElement.classList.add('sheesh-gate-locked');
+
+  // On *.sheesh.gg, rely strictly on the HttpOnly session cookie (purge any legacy web-storage tokens)
+  if (isSheeshDomain) {
+    try { window.localStorage.removeItem(TOKEN_PERSIST_KEY); } catch (_) {}
+    try { window.sessionStorage.removeItem(TOKEN_SESSION_KEY); } catch (_) {}
+  }
 
   let currentUser = null;
   let gateMounted = false;
@@ -41,6 +48,7 @@
   let activePendingView = 'loading'; // 'loading' | 'login' | 'unlocked'
 
   function getStoredToken() {
+    if (isSheeshDomain) return '';
     try {
       const s = window.sessionStorage.getItem(TOKEN_SESSION_KEY);
       if (s) return s;
@@ -54,7 +62,7 @@
 
   function saveToken(token, persistent) {
     clearStoredTokens();
-    if (!token) return;
+    if (isSheeshDomain || !token) return;
     try {
       if (persistent) {
         window.localStorage.setItem(TOKEN_PERSIST_KEY, token);
@@ -341,7 +349,7 @@
         return;
       }
 
-      if (data.token) {
+      if (!isSheeshDomain && data.token) {
         saveToken(data.token, persistent);
       }
       currentUser = data.user;
@@ -410,6 +418,10 @@
         headers: headers
       });
     } catch (_) {}
+    if (isSheeshDomain) {
+      window.location.reload();
+      return;
+    }
     if (passInput) passInput.value = '';
     showError('');
     setView('login');

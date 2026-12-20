@@ -103,6 +103,7 @@ html.sheesh-gate-locked body > *:not(#sheesh-auth-gate) {
 
 .sheesh-gate-brand {
   margin: 0;
+  font-family: inherit;
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.03em;
