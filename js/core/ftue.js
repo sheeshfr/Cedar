@@ -1760,56 +1760,6 @@
     return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
   }
 
-  let isSheeshLoggedInFlag = false;
-
-  function isCloudLoggedIn() {
-    if (window.SheeshCloud) {
-      if (typeof window.SheeshCloud.isLoggedIn === 'function' && window.SheeshCloud.isLoggedIn()) {
-        return true;
-      }
-      if (typeof window.SheeshCloud.getUser === 'function' && window.SheeshCloud.getUser()) {
-        return true;
-      }
-    }
-    if (document.documentElement && document.documentElement.classList.contains('sheesh-logged-in')) {
-      return true;
-    }
-    if (document.body && document.body.classList.contains('sheesh-logged-in')) {
-      return true;
-    }
-    try {
-      const hasToken = Boolean(
-        localStorage.getItem('sheesh_auth_token') ||
-        (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('sheesh_auth_token_session')) ||
-        localStorage.getItem('sheesh_active_user_id')
-      );
-      if (hasToken) return true;
-    } catch (_) {}
-    return false;
-  }
-
-  function syncSheeshLoginFlag() {
-    isSheeshLoggedInFlag = isCloudLoggedIn();
-    const modalEl = document.getElementById('modal-ftue');
-    if (modalEl) {
-      modalEl.setAttribute('data-sheesh-logged-in', isSheeshLoggedInFlag ? 'true' : 'false');
-      modalEl.classList.toggle('is-sheesh-logged-in', isSheeshLoggedInFlag);
-    }
-    const folderGroup = document.getElementById('ftue-folder-group');
-    if (folderGroup) {
-      folderGroup.style.display = isSheeshLoggedInFlag ? 'none' : '';
-    }
-    const folderLoginWrap = document.getElementById('ftue-folder-login-wrap');
-    if (folderLoginWrap) {
-      folderLoginWrap.style.display = isSheeshLoggedInFlag ? 'none' : '';
-    }
-    const signinFooter = document.querySelector('#ftue-screen-choice .ftue-signin-footer');
-    if (signinFooter) {
-      signinFooter.style.display = isSheeshLoggedInFlag ? 'none' : '';
-    }
-    return isSheeshLoggedInFlag;
-  }
-
   async function pickDirectorySafe() {
     try {
       return await window.showDirectoryPicker({
@@ -1943,8 +1893,7 @@
   let ftueSubscreenPushed = false;
 
   function showScreen(screenId, updateHistory = true) {
-    const loggedIn = syncSheeshLoginFlag();
-    if (!isFsaSupported() && !loggedIn && screenId !== 'unsupported') {
+    if (!isFsaSupported() && screenId !== 'unsupported') {
       screenId = 'unsupported';
     }
 
@@ -1962,9 +1911,7 @@
     if (screenId === 'new') {
       detectSystemTimezone();
       syncBioPlaceholder();
-      if (!loggedIn) {
-        updateFolderPreview();
-      }
+      updateFolderPreview();
       const uploadSub = document.querySelector('#ftue-logo-dropzone .ftue-upload-sub');
       if (uploadSub) uploadSub.textContent = 'Supports images up to 1200x1200';
       const tzSub = document.querySelector('#ftue-tz-manual-box .ftue-tz-manual-sub');
@@ -2266,7 +2213,6 @@
     } catch (e) {}
     const modalEl = document.getElementById('modal-ftue');
     if (!modalEl) return false;
-    syncSheeshLoginFlag();
     if (ftueInitialized) {
       const uploadSub = document.querySelector('#ftue-logo-dropzone .ftue-upload-sub');
       if (uploadSub) uploadSub.textContent = 'Supports images up to 1200x1200';
@@ -2340,19 +2286,6 @@
         }
       });
     }
-
-    ['ftue-btn-sheesh-signin', 'ftue-btn-folder-login'].forEach(btnId => {
-      const btn = document.getElementById(btnId);
-      if (btn) {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (window.SheeshCloud && typeof window.SheeshCloud.openModal === 'function') {
-            window.SheeshCloud.openModal('login');
-          }
-        });
-      }
-    });
 
     // 2. Back buttons
     const backFromNew = document.getElementById('ftue-back-from-new');
@@ -3035,10 +2968,8 @@
       return;
     }
 
-    const cloudMode = isCloudLoggedIn();
-
-    // Ensure browser supports File System Access API when in Local Mode
-    if (!cloudMode && !isFsaSupported()) {
+    // Ensure browser supports File System Access API
+    if (!isFsaSupported()) {
       showScreen('unsupported', true);
       return;
     }
@@ -3055,29 +2986,28 @@
     let folderName = `${safeTitle} - a Cedar blog`;
     let blogDirHandle = null;
 
-    if (!cloudMode) {
-      let parentHandle = selectedParentDirectoryHandle;
+    let parentHandle = selectedParentDirectoryHandle;
 
-      if (!parentHandle) {
-        if (btnJumpIn) {
-          btnJumpIn.disabled = true;
-          btnJumpIn.innerHTML = '<span>Selecting Folder...</span>';
+    if (!parentHandle) {
+      if (btnJumpIn) {
+        btnJumpIn.disabled = true;
+        btnJumpIn.innerHTML = '<span>Selecting Folder...</span>';
+      }
+
+      try {
+        parentHandle = await pickDirectorySafe();
+        if (parentHandle) {
+          selectedParentDirectoryHandle = parentHandle;
+          selectedParentIsEmpty = await checkIsDirectoryEmpty(parentHandle);
+          updateFolderPreview();
         }
-
-        try {
-          parentHandle = await pickDirectorySafe();
-          if (parentHandle) {
-            selectedParentDirectoryHandle = parentHandle;
-            selectedParentIsEmpty = await checkIsDirectoryEmpty(parentHandle);
-            updateFolderPreview();
-          }
-        } catch (err) {
-          if (btnJumpIn) {
-            btnJumpIn.disabled = false;
-            btnJumpIn.innerHTML = originalBtnHtml;
-          }
-          if (err.name === 'AbortError') {
-            if (folderErr) {
+      } catch (err) {
+        if (btnJumpIn) {
+          btnJumpIn.disabled = false;
+          btnJumpIn.innerHTML = originalBtnHtml;
+        }
+        if (err.name === 'AbortError') {
+          if (folderErr) {
               folderErr.textContent = 'A folder location on your computer is required to save your blog workspace.';
               folderErr.style.display = 'block';
             }
@@ -3149,10 +3079,6 @@
         locationInput.title = `Blog workspace destination: ${destLabel}`;
         locationInput.classList.remove('ftue-input-error');
       }
-    } else if (btnJumpIn) {
-      btnJumpIn.disabled = true;
-      btnJumpIn.innerHTML = '<span>Creating Online Workspace...</span>';
-    }
 
     // Subtitle removed from FTUE and site settings
     const siteSubtitle = '';
@@ -3310,8 +3236,8 @@
       }
     }
 
-    // Connect Vault to the newly created blog folder handle (when not in cloud mode)
-    if (!cloudMode && blogDirHandle && window.SheeshVault && typeof window.SheeshVault.setRootHandle === 'function') {
+    // Connect Vault to the newly created blog folder handle
+    if (blogDirHandle && window.SheeshVault && typeof window.SheeshVault.setRootHandle === 'function') {
       try {
         localStorage.removeItem('cedar_vault_disconnected');
         try { localStorage.removeItem('outpost_vault_disconnected'); } catch (e) {}
@@ -3404,7 +3330,7 @@
       }
     }
 
-    if (!cloudMode && blogDirHandle) {
+    if (blogDirHandle) {
       try {
         await writeFilesToDirectoryHandle(blogDirHandle, initialFiles);
       } catch (writeErr) {
@@ -3423,16 +3349,12 @@
       try { localStorage.setItem('outpost_ftue_completed', '1'); } catch (e) {}
       localStorage.removeItem('cedar_trigger_ftue');
       try { localStorage.removeItem('outpost_trigger_ftue'); } catch (e) {}
-      if (cloudMode) {
-        localStorage.setItem('cedar_vault_disconnected', '1');
-      } else {
-        localStorage.removeItem('cedar_vault_disconnected');
-        try { localStorage.removeItem('outpost_vault_disconnected'); } catch (e) {}
-        localStorage.setItem('cedar_vault_connected', '1');
-        localStorage.setItem('cedar_vault_name', folderName);
-        try { localStorage.setItem('outpost_vault_connected', '1'); } catch (e) {}
-        try { localStorage.setItem('outpost_vault_name', folderName); } catch (e) {}
-      }
+      localStorage.removeItem('cedar_vault_disconnected');
+      try { localStorage.removeItem('outpost_vault_disconnected'); } catch (e) {}
+      localStorage.setItem('cedar_vault_connected', '1');
+      localStorage.setItem('cedar_vault_name', folderName);
+      try { localStorage.setItem('outpost_vault_connected', '1'); } catch (e) {}
+      try { localStorage.setItem('outpost_vault_name', folderName); } catch (e) {}
       localStorage.removeItem('cedar_browser_backup_drafts');
       localStorage.removeItem('cedar_browser_backup_project');
       localStorage.removeItem('cedar_browser_backup_timestamp');
@@ -3497,9 +3419,6 @@
     }
     if (typeof window.renderDashboard === 'function') {
       window.renderDashboard();
-    }
-    if (cloudMode && window.SheeshCloud && typeof window.SheeshCloud.pushNow === 'function') {
-      window.SheeshCloud.pushNow();
     }
     if (typeof window.showToast === 'function') {
       window.showToast(`Welcome to ${siteTitle}! Your station is ready.`);
@@ -3886,7 +3805,6 @@
   }
 
   function resetImportUI(defaultType = 'folder') {
-    const cloudMode = isCloudLoggedIn();
     const zipDropzone = document.getElementById('ftue-zip-dropzone');
     const folderDropzone = document.getElementById('ftue-folder-dropzone');
     const zipFileInput = document.getElementById('ftue-zip-file-input');
@@ -3900,10 +3818,10 @@
     if (zipFileInput) zipFileInput.value = '';
     if (folderFileInput) folderFileInput.value = '';
 
-    if (typeBar) typeBar.style.display = cloudMode ? 'none' : 'flex';
-    if (tabFolder) tabFolder.style.display = cloudMode ? 'none' : '';
+    if (typeBar) typeBar.style.display = 'flex';
+    if (tabFolder) tabFolder.style.display = '';
 
-    currentImportSourceType = cloudMode ? 'zip' : (defaultType || 'folder');
+    currentImportSourceType = defaultType || 'folder';
 
     if (currentImportSourceType === 'folder') {
       if (folderDropzone) folderDropzone.style.display = 'flex';
@@ -3941,9 +3859,7 @@
   async function executeImport(translate) {
     if (!currentExtractedFiles || (!window.CedarMigration && !window.OutpostMigration)) return;
 
-    const cloudMode = isCloudLoggedIn();
-
-    if (!cloudMode && !isFsaSupported()) {
+    if (!isFsaSupported()) {
       showScreen('unsupported', true);
       return;
     }
@@ -3952,12 +3868,12 @@
     const progressLabel = document.getElementById('ftue-progress-label');
     const inspectionActions = document.querySelector('.ftue-inspection-actions');
 
-    let targetFolderHandle = cloudMode ? null : currentFolderHandle;
-    let targetFolderName = currentFolderName || 'Online Workspace';
+    let targetFolderHandle = currentFolderHandle;
+    let targetFolderName = currentFolderName || 'Blog Workspace';
 
-    // If imported from a ZIP archive in Local Mode (without an existing directory handle),
+    // If imported from a ZIP archive (without an existing directory handle),
     // ask the user where they want to unzip this blog folder.
-    if (!cloudMode && !targetFolderHandle) {
+    if (!targetFolderHandle) {
       let parentHandle;
       try {
         parentHandle = await pickDirectorySafe();
@@ -4069,9 +3985,6 @@
 
       if (progressLabel) progressLabel.textContent = 'Writing restored blog data to storage...';
       const result = await (window.CedarMigration || window.OutpostMigration).applyImport(filesToApply);
-      if (cloudMode && window.SheeshCloud && typeof window.SheeshCloud.pushNow === 'function') {
-        await window.SheeshCloud.pushNow().catch(() => {});
-      }
 
       closeFTUE();
 
@@ -4102,9 +4015,8 @@
     if (!modalEl) return;
 
     modalEl.style.display = 'flex';
-    const loggedIn = syncSheeshLoginFlag();
 
-    if (!isFsaSupported() && !loggedIn) {
+    if (!isFsaSupported()) {
       showScreen('unsupported', 'replace');
       const btnClose = document.getElementById('ftue-btn-close');
       if (btnClose) btnClose.style.display = 'none';
@@ -4167,11 +4079,6 @@
       return;
     }
 
-    // 1.5. Skip automatic blank-slate FTUE if user is signing in, claiming an invite, or already authenticated with SheeshCloud
-    if (window.SheeshCloud && typeof window.SheeshCloud.hasPendingCloudIntent === 'function' && window.SheeshCloud.hasPendingCloudIntent()) {
-      return;
-    }
-
     // 2. Fresh launch detection: no FTUE completed flag and no posts
     const isCompleted = (localStorage.getItem('cedar_ftue_completed') || localStorage.getItem('outpost_ftue_completed')) === '1';
     if (!isCompleted) {
@@ -4205,9 +4112,6 @@
     applyLiveTheme: applyLiveTheme,
     resolvePopout3dTokens: resolvePopout3dTokens,
     checkAndLaunch: checkAndLaunchFTUE,
-    isCloudLoggedIn: isCloudLoggedIn,
-    syncSheeshLoginFlag: syncSheeshLoginFlag,
-    isSheeshLoggedIn: function () { return isSheeshLoggedInFlag; },
     getSortedTimezoneList: getSortedTimezoneList,
     getTimezoneOffsetInfo: getTimezoneOffsetInfo,
     THEME_PALETTES: THEME_PALETTES,

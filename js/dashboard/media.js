@@ -593,14 +593,10 @@
       }
     }
 
-    const activeUser = (typeof window !== 'undefined' && window.SheeshCloud && typeof window.SheeshCloud.getUser === 'function')
-      ? window.SheeshCloud.getUser()
-      : null;
     const isSheeshHostOrSite = (
       (typeof window !== 'undefined' && window.location && String(window.location.hostname || '').toLowerCase() === 'cedar.sheesh.gg') ||
       String(cfg.name || '').trim().toUpperCase().startsWith('SHEESH') ||
-      String(cfg.githubRepo || '').trim().toLowerCase() === 'sheeshfr/blog' ||
-      Boolean(activeUser && !activeUser.isAdmin && String(activeUser.username || '').trim().toLowerCase() === 'monkey_man')
+      String(cfg.githubRepo || '').trim().toLowerCase() === 'sheeshfr/blog'
     );
     if (isSheeshHostOrSite) {
       addUrl(`https://sheesh.gg/blog/images/${encodedName}`);

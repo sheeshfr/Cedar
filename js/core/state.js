@@ -3282,10 +3282,6 @@
 
     }
 
-    if (window.SheeshCloud && typeof window.SheeshCloud.scheduleSync === 'function') {
-      window.SheeshCloud.scheduleSync();
-    }
-
   }
 
 
@@ -6661,10 +6657,6 @@ Whatever your workflow, Cedar handles the file structure behind the scenes—so 
 
     if (typeof window.updateAllPreviewFrames === 'function') {
       window.updateAllPreviewFrames();
-    }
-
-    if (window.SheeshCloud && typeof window.SheeshCloud.scheduleSync === 'function') {
-      window.SheeshCloud.scheduleSync();
     }
 
 

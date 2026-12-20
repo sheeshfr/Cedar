@@ -19,3 +19,5 @@ GEMINI.md
 *.log
 .DS_Store
 Thumbs.db
+worker.js
+wrangler.jsonc

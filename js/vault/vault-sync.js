@@ -1143,15 +1143,9 @@
 
     }
 
-    const isCloudLoggedIn = Boolean(
-      window.SheeshCloud &&
-      typeof window.SheeshCloud.getUser === 'function' &&
-      window.SheeshCloud.getUser()
-    );
-
     const exportSecLocal = document.getElementById('export-sec-local');
     if (exportSecLocal) {
-      exportSecLocal.style.display = isCloudLoggedIn ? 'none' : '';
+      exportSecLocal.style.display = '';
     }
 
     const exportSecLocalHeading = document.querySelector('#export-sec-local .settings-section-title-wrap h4');
@@ -1161,31 +1155,17 @@
 
     const dangerActionNote = document.querySelector('#export-sec-danger .danger-action-note');
     if (dangerActionNote) {
-      dangerActionNote.textContent = isCloudLoggedIn
-        ? 'Clears temporary browser cache on this device. Your online workspace stays safely synced in your sheesh.gg account.'
-        : "This doesn't erase your local folder, just the browser's connection to it.";
+      dangerActionNote.textContent = "This doesn't erase your local folder, just the browser's connection to it.";
     }
 
     const pathLabelRow = document.querySelector('.export-path-label-row');
-    if (pathLabelRow) pathLabelRow.style.display = isCloudLoggedIn ? 'none' : '';
+    if (pathLabelRow) pathLabelRow.style.display = '';
     const topBarRow = document.querySelector('.export-storage-top-bar-row');
-    if (topBarRow) topBarRow.style.display = isCloudLoggedIn ? 'none' : '';
+    if (topBarRow) topBarRow.style.display = '';
 
     const storageUnlinkedBanner = document.getElementById('storage-unlinked-banner');
     if (storageUnlinkedBanner) {
-      storageUnlinkedBanner.style.display = (isConnected || isCloudLoggedIn) ? 'none' : 'flex';
-    }
-    if (isCloudLoggedIn) {
-      if (btnExportBrowse) btnExportBrowse.style.display = 'none';
-      if (btnExportPoint) btnExportPoint.style.display = 'none';
-      if (btnExportChange) btnExportChange.style.display = 'none';
-      if (btnExportRemove) btnExportRemove.style.display = 'none';
-      const dangerRowDisconnect = document.getElementById('danger-row-disconnect-vault');
-      if (dangerRowDisconnect) dangerRowDisconnect.style.display = 'none';
-      const dangerDividerDisconnect = document.getElementById('danger-divider-disconnect');
-      if (dangerDividerDisconnect) dangerDividerDisconnect.style.display = 'none';
-      initExportWebLinks();
-      return;
+      storageUnlinkedBanner.style.display = isConnected ? 'none' : 'flex';
     }
 
     const btnBrowseLabel = document.getElementById('btn-export-browse-label');

@@ -221,7 +221,7 @@
       // If no hash, inspect pathname for clean preview or production URLs (e.g. /preview.html/about, /about/, /category/slug/)
       if (!rawHash || rawHash === '#' || rawHash === '#/') {
         const activeBlogPath = (typeof window.resolveProjectBlogPath === 'function') ? window.resolveProjectBlogPath() : '';
-        let cleanP = pathname.replace(/\/preview\.html(?:\/|$)/i, '/').replace(/\/index\.html(?:\/|$)/i, '/');
+        let cleanP = pathname.replace(/^.*\/preview\.html(?:\/|$)/i, '/').replace(/\/index\.html(?:\/|$)/i, '/');
         const prodPrefix = (window.__CEDAR_PRODUCTION__ || window.__CEDAR_STATIC_DATA__) ? getProductionBasePrefix() : '';
         if (prodPrefix && (cleanP === prodPrefix || cleanP.startsWith(prodPrefix + '/'))) {
           cleanP = cleanP.slice(prodPrefix.length) || '/';
@@ -541,7 +541,7 @@
             const cleanRefHash = sanitizeBackRoute(refHash);
             if (cleanRefHash) return cleanRefHash;
           }
-          let refPath = refUrl.pathname.replace(/\/preview\.html(?:\/|$)/i, '/').replace(/\/index\.html(?:\/|$)/i, '/');
+          let refPath = refUrl.pathname.replace(/^.*\/preview\.html(?:\/|$)/i, '/').replace(/\/index\.html(?:\/|$)/i, '/');
           const prodPrefix = (window.__CEDAR_PRODUCTION__ || window.__CEDAR_STATIC_DATA__) ? getProductionBasePrefix() : '';
           if (prodPrefix && (refPath === prodPrefix || refPath.startsWith(prodPrefix + '/'))) {
             refPath = refPath.slice(prodPrefix.length) || '/';
@@ -581,7 +581,7 @@
           ? (window.location.pathname + window.location.search + window.location.hash)
           : (window.location.pathname + window.location.search);
         if (currentUrl !== cleanUrl) {
-          const rawPath = window.location.pathname.replace(/\/preview\.html(?:\/|$)/i, '/').replace(/^\/+|\/+$/g, '');
+          const rawPath = window.location.pathname.replace(/^.*\/preview\.html(?:\/|$)/i, '/').replace(/^\/+|\/+$/g, '');
           const rawHash = (window.location.hash || '').replace(/^#\/?/, '').trim();
           const hasRequestedSubroute = Boolean(rawPath || rawHash);
           if (r.canonicalHash === '#/' && hasRequestedSubroute && !window.__hasSyncedWithServer) {
@@ -892,22 +892,44 @@
       return;
     }
 
-    if (link.id === 'header-brand-link' || href === '#/' || href === '/' || href === '/preview.html' || href === '/preview.html/' || href === '#') {
+    const previewPrefix = getSiteBasePrefix();
+    if (
+      link.id === 'header-brand-link' ||
+      href === '#/' ||
+      href === '/' ||
+      href === 'preview.html' ||
+      href === 'preview.html/' ||
+      href === '/preview.html' ||
+      href === '/preview.html/' ||
+      (previewPrefix && (href === previewPrefix || href === previewPrefix + '/')) ||
+      href === '#'
+    ) {
       e.preventDefault();
       navigateTo('/');
       return;
     }
 
-    if (href.startsWith('/preview.html/')) {
+    if (
+      href.startsWith('preview.html/') ||
+      href.startsWith('/preview.html/') ||
+      (previewPrefix && href.startsWith(previewPrefix + '/'))
+    ) {
       e.preventDefault();
-      const sub = href.slice('/preview.html/'.length);
+      const idx = href.indexOf('preview.html/');
+      const sub = idx !== -1 ? href.slice(idx + 'preview.html/'.length) : href.slice(previewPrefix.length + 1);
       navigateTo('#/' + sub);
       return;
     }
 
-    if (href.startsWith('/preview.html#')) {
+    if (
+      href.startsWith('preview.html#') ||
+      href.startsWith('/preview.html#') ||
+      (previewPrefix && href.startsWith(previewPrefix + '#'))
+    ) {
       e.preventDefault();
-      const sub = href.slice('/preview.html#'.length).replace(/^\/+/, '');
+      const idx = href.indexOf('preview.html#');
+      const rawSub = idx !== -1 ? href.slice(idx + 'preview.html#'.length) : href.slice(previewPrefix.length + 1);
+      const sub = rawSub.replace(/^\/+/, '');
       navigateTo('#/' + sub);
       return;
     }

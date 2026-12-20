@@ -47,7 +47,7 @@
       typeof location !== 'undefined' &&
       (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.local'))
     );
-    let staticVersion = '6.8.17';
+    let staticVersion = '6.8.18';
     try {
       const compareSemver = (a, b) => {
         const pa = String(a || '').split('.').map(n => parseInt(n, 10) || 0);
@@ -113,9 +113,6 @@
 
     // Step 0: Load HTML Component Partials into DOM
     await loadHTMLPartials();
-    if (window.SheeshCloud && typeof window.SheeshCloud.bindUI === 'function') {
-      try { window.SheeshCloud.bindUI(); } catch (_) {}
-    }
 
     // Apply active theme immediately to newly injected DOM partials (without overwriting storage before Vault hydration)
     const ftue = window.CedarFTUE || window.OutpostFTUE;
@@ -137,17 +134,8 @@
       window.syncBlockTypeDropdown();
     }
 
-    const hasCloudSessionIntent = (() => {
-      try {
-        if (window.SheeshCloud && typeof window.SheeshCloud.getUser === 'function' && window.SheeshCloud.getUser()) return true;
-        if (window.SheeshCloud && typeof window.SheeshCloud.hasPendingCloudIntent === 'function' && window.SheeshCloud.hasPendingCloudIntent()) return true;
-        if (localStorage.getItem('sheesh_auth_token') || sessionStorage.getItem('sheesh_auth_token_session') || localStorage.getItem('sheesh_active_user_id')) return true;
-      } catch (e) {}
-      return false;
-    })();
-
-    // Auto-populate and reconcile drafts and config from connected external Vault (only when not signed into Sheesh Cloud)
-    if (!hasCloudSessionIntent && typeof window.initVault === 'function') {
+    // Auto-populate and reconcile drafts and config from connected external Vault
+    if (typeof window.initVault === 'function') {
       try {
         await window.initVault();
       } catch (e) {
@@ -155,8 +143,8 @@
       }
     }
 
-    let hasExternalVault = !hasCloudSessionIntent && Boolean(window.SheeshVault && typeof window.SheeshVault.isConnected === 'function' && window.SheeshVault.isConnected());
-    if (!hasCloudSessionIntent && window.Cedar.isLocalServer) {
+    let hasExternalVault = Boolean(window.SheeshVault && typeof window.SheeshVault.isConnected === 'function' && window.SheeshVault.isConnected());
+    if (window.Cedar.isLocalServer) {
       try {
         let savedVaultPath = ((localStorage.getItem('cedar_vault_path') || localStorage.getItem('outpost_vault_path') || (window.projectConfig && window.projectConfig.vaultPath)) || '').trim();
         const savedVaultName = ((localStorage.getItem('cedar_vault_name') || localStorage.getItem('outpost_vault_name')) || '').trim();
@@ -493,8 +481,7 @@
       const currentPostCount = (window.CedarStore && typeof window.CedarStore.getPosts === 'function')
         ? window.CedarStore.getPosts().length
         : (Array.isArray(window.drafts) ? window.drafts.filter(d => d && (d.type === 'post' || String(d.id || '').startsWith('post_'))).length : 0);
-      const hasCloudSession = Boolean(window.SheeshCloud && typeof window.SheeshCloud.hasPendingCloudIntent === 'function' && window.SheeshCloud.hasPendingCloudIntent());
-      if (typeof window.saveDraftsToStorage === 'function' && currentPostCount > 0 && !hasCloudSession) {
+      if (typeof window.saveDraftsToStorage === 'function' && currentPostCount > 0) {
         window.saveDraftsToStorage();
       }
       if (typeof window.renderDashboard === 'function') {
@@ -507,22 +494,7 @@
       }
     } catch (_) {}
 
-    // 3. Initialize Cloud Account & Sync BEFORE checking Blank-Slate FTUE
-    if (window.SheeshCloud && typeof window.SheeshCloud.init === 'function') {
-      try {
-        await window.SheeshCloud.init();
-        if (typeof window.renderDashboard === 'function') {
-          window.renderDashboard();
-        }
-        if (typeof window.updateAllPreviewFrames === 'function') {
-          window.updateAllPreviewFrames();
-        }
-      } catch (e) {
-        console.warn('[Cedar] SheeshCloud init notice:', e);
-      }
-    }
-
-    // 4. First Time User Experience (FTUE) Blank Slate & Nuclear Reset Trigger Check
+    // 3. First Time User Experience (FTUE) Blank Slate & Nuclear Reset Trigger Check
     if (ftue) {
       if (typeof ftue.init === 'function') {
         ftue.init();

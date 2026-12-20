@@ -675,7 +675,7 @@
         const hash = window._currentPreviewIframeHash || '#/';
         const fullUrl = (typeof resolveProjectLocalUrl === 'function')
           ? resolveProjectLocalUrl(hash)
-          : `${window.location.origin}/preview.html${hash}`;
+          : new URL('preview.html' + hash, window.location.href).href;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(fullUrl).then(() => {
             showToast('Copied preview URL: ' + fullUrl);
@@ -702,9 +702,9 @@
         window._currentPreviewIframeHash = rawHash;
 
         let cleanPath = String(rawHash).trim().replace(/^#\/?/, '/');
-        if (cleanPath.startsWith('/preview.html/')) {
-          cleanPath = '/' + cleanPath.slice('/preview.html/'.length);
-        } else if (cleanPath === '/preview.html' || cleanPath === '/preview.html/') {
+        if (/^.*\/preview\.html\//i.test(cleanPath)) {
+          cleanPath = '/' + cleanPath.replace(/^.*\/preview\.html\//i, '');
+        } else if (/^.*\/preview\.html\/?$/i.test(cleanPath)) {
           cleanPath = '/';
         }
         if (!cleanPath.startsWith('/')) cleanPath = '/' + cleanPath;
