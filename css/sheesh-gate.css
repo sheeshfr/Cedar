@@ -97,25 +97,19 @@ html.sheesh-gate-locked body > *:not(#sheesh-auth-gate) {
 }
 
 .sheesh-gate-header {
-  text-align: center;
-  margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 1.45rem;
 }
 
-.sheesh-gate-brand {
-  margin: 0;
-  font-family: inherit;
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: #fafafa;
-  line-height: 1.2;
-}
-
-.sheesh-gate-subtitle {
-  margin: 0.35rem 0 0;
-  font-size: 0.84rem;
-  color: #a1a1aa;
-  line-height: 1.4;
+.sheesh-gate-logo {
+  width: min(220px, 72%);
+  height: auto;
+  display: block;
+  user-select: none;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 0 18px rgba(74, 222, 128, 0.12));
 }
 
 .sheesh-gate-error {

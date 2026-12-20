@@ -15,9 +15,8 @@ const LOGIN_PAGE_HTML = `<!DOCTYPE html>
 html,body{height:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#111113;color:#d4d4d8;-webkit-font-smoothing:antialiased}
 body{display:flex;align-items:center;justify-content:center;padding:1.5rem;background-image:radial-gradient(115% 85% at 50% -10%,rgba(74,222,128,.075) 0%,rgba(74,222,128,.04) 24%,rgba(74,222,128,.014) 55%,rgba(74,222,128,0) 100%);background-repeat:no-repeat;background-position:top center}
 .card{width:100%;max-width:400px;background:#18181c;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:2rem 1.75rem;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(74,222,128,.04)}
-.hdr{text-align:center;margin-bottom:1.5rem}
-.brand{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;color:#fafafa;line-height:1.2}
-.sub{margin-top:.35rem;font-size:.84rem;color:#a1a1aa}
+.hdr{display:flex;justify-content:center;align-items:center;margin-bottom:1.45rem}
+.logo{width:min(220px,72%);height:auto;display:block;user-select:none;filter:drop-shadow(0 8px 20px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(74,222,128,.12))}
 .err{margin-bottom:1rem;padding:.65rem .85rem;border-radius:9px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fca5a5;font-size:.82rem;line-height:1.4}
 .err[hidden],.hint[hidden]{display:none!important}
 form{display:flex;flex-direction:column;gap:.95rem}
@@ -41,8 +40,7 @@ input.mono{font-family:"JetBrains Mono",Consolas,Monaco,monospace;font-size:.88r
 <body>
 <main class="card" role="dialog" aria-modal="true" aria-label="Sign in to sheesh.gg">
   <div class="hdr">
-    <h1 class="brand">sheesh.gg</h1>
-    <p class="sub">Private workspace</p>
+    <img class="logo" src="/assets/sheesh.png" alt="Sheesh!" width="973" height="270" draggable="false">
   </div>
   <p class="err" id="err" role="alert" hidden></p>
   <form id="login-form" method="post" action="" autocomplete="on">

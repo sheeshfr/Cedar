@@ -196,10 +196,13 @@
     cardEl.hidden = true;
 
     const header = createEl('div', 'sheesh-gate-header');
-    const brand = createEl('h1', 'sheesh-gate-brand', 'sheesh.gg');
-    const subtitle = createEl('p', 'sheesh-gate-subtitle', 'Private workspace');
-    header.appendChild(brand);
-    header.appendChild(subtitle);
+    const logoImg = createEl('img', 'sheesh-gate-logo');
+    logoImg.src = isSheeshDomain ? '/assets/sheesh.png' : 'https://sheesh.gg/assets/sheesh.png';
+    logoImg.alt = 'Sheesh!';
+    logoImg.width = 973;
+    logoImg.height = 270;
+    logoImg.draggable = false;
+    header.appendChild(logoImg);
     cardEl.appendChild(header);
 
     errorEl = createEl('p', 'sheesh-gate-error');
